@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gift Exchange" />
+  <title>The Great Gift Exchange</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b91c1c'/><text x='50' y='68' font-size='60' text-anchor='middle'>🎁</text></svg>" />
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <style>
+    @import url('https://googleapis.com');
+    :root {
+      --bg-gradient: radial-gradient(circle at top, #14532d 0%, #052e16 55%, #02180c 100%);
+    }
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg-gradient);
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.5s ease;
+    }
+    h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
+    .gold-glow { box-shadow: 0 0 28px rgba(250, 204, 21, 0.32); }
+    .pulse-action { animation: pulseScale 0.6s ease-in-out infinite alternate; }
+    @keyframes pulseScale { from { transform: scale(1); } to { transform: scale(1.06); } }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    #qrcode img, #qrcode canvas {
+      margin: 0 auto;
+      border-radius: 12px;
+      border: 8px solid white;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-green-950">
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyB_8nXT-SyXDtK8QvYwSzz5LwclUjhwXv4",
+    authDomain: "firebaseapp.com",
+    databaseURL: "https://firebaseio.com",
+    projectId: "great-gift-exchange",
+    storageBucket: "great-gift-exchange.firebasestorage.app",
+    messagingSenderId: "966309023650",
+    appId: "1:966309023650:web:3173275e2715fba3b82cfb"
+  };
+</script>
+
+  <!-- TOP STATUS BAR -->
+  <header class="w-full px-4 py-3 bg-black/30 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span id="headerThemeIcon" class="text-2xl">🎁</span>
+      <span class="font-display text-lg md:text-xl text-amber-300 tracking-wide">The Great Gift Exchange</span>
+      <span id="headerRoomBadge" class="hidden ml-2 px-3 py-0.5 rounded-full bg-red-600 text-white font-display text-sm tracking-widest uppercase">ROOM: ----</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="wakeLockBadge" class="hidden text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">☀️ Screen Awake</span>
+      <button id="soundToggleBtn" onclick="toggleSound()" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-bold transition">🔊 Sound ON</button>
+      <button id="leaveRoomBtn" onclick="leaveRoom()" class="hidden px-3 py-1 rounded-lg bg-red-600/80 hover:bg-red-600 text-sm font-bold transition">Exit</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: LANDING SCREEN -->
+  <main id="landingView" class="max-w-2xl mx-auto px-4 py-8 text-center">
+    <div id="landingEmojiBanner" class="text-6xl mb-3">🎁🎄🎅</div>
+    <h1 class="text-4xl md:text-5xl font-display text-amber-300 mb-2 drop-shadow">The Great Gift Exchange</h1>
+    <p class="text-white/85 text-lg mb-7">Left-Right-Center Read-Aloud Story & Live Gift Guessing Game</p>
+
+    <div class="grid gap-6 text-left">
+      <div class="glass-card rounded-3xl p-6 md:p-7 gold-glow">
+        <h2 class="text-2xl font-display text-white mb-1 text-center">📺 Host a New Party Game</h2>
+        <p class="text-sm text-white/75 mb-5 text-center">Pick your occasion & story, then cast your screen to a TV or projector.</p>
+
+        <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2">1. Choose Party Theme</label>
+        <div id="themeSelectorGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4"></div>
+
+        <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">2. Choose Left-Right-Center Story</label>
+        <select id="storyPickerSelect" onchange="onStorySelectChange()" class="w-full px-3.5 py-3 rounded-xl bg-black/40 border border-white/25 text-white font-bold text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+
+        <div id="customStoryWrapper" class="hidden mb-4">
+          <label class="block text-xs font-bold text-amber-200 mb-1">Paste Your Custom Story (use LEFT, RIGHT, and CENTER for passes):</label>
+          <textarea id="customStoryInput" rows="4" placeholder="Once upon a time, everyone passed their gift LEFT, then RIGHT, then across the CENTER..." class="w-full p-3 rounded-xl bg-white text-slate-900 text-sm font-semibold"></textarea>
+        </div>
+
+        <button onclick="createNewRoom()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-display text-xl shadow-lg transition transform active:scale-95">
+          🎉 Start Hosting Game
+        </button>
+
+        <button id="resumeHostBtn" onclick="resumeHostRoom()" class="hidden mt-3 w-full py-2.5 px-4 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200 font-bold text-sm transition">
+          ↩️ Resume Previous Room (<span id="resumeCodeLabel"></span>)
+        </button>
+      </div>
+
+      <div class="glass-card rounded-3xl p-6 text-center">
+        <h2 class="text-2xl font-display text-white mb-1">📱 Joining as a Guest?</h2>
+        <p class="text-sm text-white/75 mb-4">Scan the QR code on the TV, or enter the 4-letter Room Code:</p>
+        <div class="flex gap-2 max-w-sm mx-auto">
+          <input id="joinCodeInput" type="text" maxlength="4" placeholder="CODE" class="w-1/2 text-center uppercase font-display text-2xl tracking-widest py-3 rounded-xl bg-white text-slate-900 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-amber-400" />
+          <button onclick="joinRoomFromInput()" class="w-1/2 py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display text-xl shadow transition">
+            Join ➡️
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 2: HOST SCREEN -->
+  <section id="hostView" class="hidden max-w-6xl mx-auto px-4 py-6">
+
+    <!-- HOST STAGE 1: LOBBY & QR CODE -->
+    <div id="hostLobbyStage" class="grid md:grid-cols-12 gap-6 items-start">
+      <div class="md:col-span-5 glass-card rounded-3xl p-6 text-center gold-glow">
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 font-bold text-xs uppercase tracking-wider mb-2">Step 1: Guest Check-In</span>
+        <h2 class="text-2xl md:text-3xl font-display text-white mb-2">Scan to Join!</h2>
+        <p class="text-sm text-white/80 mb-3">Point your phone camera at the QR code or enter room code:</p>
+        <div class="text-4xl font-display tracking-widest text-amber-300 bg-black/40 py-2 px-5 rounded-2xl inline-block mb-3 border border-amber-400/40" id="lobbyRoomCode">----</div>
+        <div id="qrcode" class="my-2 flex justify-center"></div>
+        <p id="shareUrlText" class="text-xs text-white/50 break-all mt-2"></p>
+
+        <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between text-sm">
+          <label for="maxGiftsSelect" class="font-bold text-white/90">Total Gifts:</label>
+          <select id="maxGiftsSelect" onchange="updateMaxGifts(this.value)" class="bg-black/50 border border-amber-400/50 rounded-lg px-3 py-1.5 text-amber-300 font-bold"></select>
+        </div>
+      </div>
+
+      <div class="md:col-span-7 glass-card rounded-3xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-2xl md:text-3xl font-display text-amber-300">Checked-In Guests (<span id="playerCountLabel">0</span>)</h2>
+            <p class="text-xs text-white/70">Gift numbers stay secret on this screen so nobody spoils who brought what!</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openManualAddModal()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">+ Add Guest</button>
+            <button onclick="toggleSecretList()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">👁️ Host List</button>
+          </div>
+        </div>
+
+        <div id="hostSecretBox" class="hidden mb-4 p-4 rounded-2xl bg-red-950/90 border border-red-400/50">
+          <div class="flex justify-between items-center mb-2">
+            <span class="font-bold text-amber-300 text-sm">🤫 Secret Gift List (Hide before casting!)</span>
+            <button onclick="toggleSecretList()" class="text-xs underline text-white/80">Hide</button>
+          </div>
+          <div id="hostSecretContent" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
+        </div>
+
+        <div id="lobbyPlayersGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 min-h-[200px] content-start"></div>
+
+        <div class="mt-6 pt-4 border-t border-white/10 flex justify-end">
+          <button onclick="startRound1()" class="py-4 px-8 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-display text-xl shadow-lg transition transform active:scale-95">
+            📖 Start Round 1: Story Time ➡️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOST STAGE 2: READ-ALOUD LEFT-RIGHT-CENTER STORY -->
+    <div id="hostStoryStage" class="hidden max-w-4xl mx-auto">
+      <div class="glass-card rounded-3xl p-6 md:p-8 gold-glow text-center">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="px-3 py-1 rounded-full bg-red-600 text-white font-display text-sm">ROUND 1: LEFT • RIGHT • CENTER</span>
+          <span class="text-xs sm:text-sm text-amber-200 font-bold">⬅️ LEFT = 1 Left &nbsp;|&nbsp; ➡️ RIGHT = 1 Right &nbsp;|&nbsp; 🔄 CENTER = Across Circle</span>
+        </div>
+
+        <h2 id="activeStoryTitleDisplay" class="text-2xl md:text-3xl font-display text-amber-300 mb-4">Story Title</h2>
+
+        <div id="actionCalloutBox" class="my-4 py-7 px-4 rounded-3xl bg-black/40 border-2 border-white/15 min-h-[155px] flex flex-col items-center justify-center transition-all">
+          <div id="actionEmoji" class="text-6xl mb-2">🎁</div>
+          <div id="actionWord" class="text-3xl md:text-5xl font-display tracking-wider text-white">PRESS PLAY TO START</div>
+          <div id="actionSubtext" class="text-white/85 text-base mt-1">Sit in a circle holding one wrapped gift!</div>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-black/30 border border-white/10 my-4 min-h-[105px] flex items-center justify-center">
+          <p id="storyLineDisplay" class="text-lg md:text-2xl leading-relaxed font-semibold text-white/95">
+            Ready to read aloud! Adjust voice or pause timing below if desired.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 my-4">
+          <button onclick="prevStoryChunk()" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm">⏮️ Back</button>
+          <button id="playPauseStoryBtn" onclick="toggleStoryPlayback()" class="px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display text-2xl shadow-lg transition">
+            ▶️ Play Story
+          </button>
+          <button onclick="nextStoryChunk()" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm">Skip ⏭️</button>
+          <button onclick="restartStory()" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm">🔄 Restart</button>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-4 border-t border-white/10 text-left text-xs">
+          <div class="bg-black/25 p-3 rounded-xl">
+            <label class="block text-amber-200 font-bold mb-1">Pass Pause: <span id="pauseSecLabel" class="text-white">2.5s</span></label>
+            <input type="range" id="pauseDurationSlider" min="1.5" max="5" step="0.5" value="2.5" oninput="document.getElementById('pauseSecLabel').textContent = this.value + 's'" class="w-full accent-amber-400" />
+          </div>
+          <div class="bg-black/25 p-3 rounded-xl">
+            <label class="block text-amber-200 font-bold mb-1">Voice Speed: <span id="rateLabel" class="text-white">0.92x</span></label>
+            <input type="range" id="speechRateSlider" min="0.75" max="1.25" step="0.05" value="0.92" oninput="document.getElementById('rateLabel').textContent = this.value + 'x'" class="w-full accent-amber-400" />
+          </div>
+          <div class="bg-black/25 p-3 rounded-xl">
+            <label class="block text-amber-200 font-bold mb-1">Narrator Voice:</label>
+            <select id="voiceSelect" class="w-full bg-slate-900 border border-white/20 rounded px-2 py-1 text-white"></select>
+          </div>
+          <div class="bg-black/25 p-3 rounded-xl">
+            <label class="block text-amber-200 font-bold mb-1">🎙️ Family Voice Clip:</label>
+            <input type="file" id="familyClipInput" accept="audio/*" onchange="loadFamilyClip(event)" class="hidden" />
+            <div class="flex gap-1.5">
+              <button onclick="document.getElementById('familyClipInput').click()" class="px-2.5 py-1 rounded bg-amber-400 text-slate-950 font-bold">Upload Clip</button>
+              <select id="clipTimingSelect" class="bg-slate-900 border border-white/20 rounded px-1.5 py-1 text-white">
+                <option value="middle">Mid-Story</option>
+                <option value="start">At Start</option>
+                <option value="end">At End</option>
+              </select>
+            </div>
+            <div id="familyClipStatus" class="text-[11px] text-white/60 mt-1 truncate">Optional (e.g., Grandma's voice)</div>
+          </div>
+        </div>
+
+        <div id="manualClipPlayBar" class="hidden mt-3">
+          <button onclick="playFamilyClipNow()" class="px-4 py-2 rounded-xl bg-amber-400/20 border border-amber-300 text-amber-200 font-bold text-xs">▶️ Play Uploaded Family Clip Now</button>
+        </div>
+
+        <div class="mt-6 flex justify-between items-center">
+          <button onclick="backToLobby()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">⬅️ Back to Lobby</button>
+          <button onclick="startRound2()" class="py-3.5 px-6 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-display text-lg shadow-lg">
+            🎁 Start Round 2: Open & Guess ➡️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOST STAGE 3: OPEN & GUESS LIVE TALLY -->
+    <div id="hostGuessStage" class="hidden grid lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-8 glass-card rounded-3xl p-6 md:p-8 gold-glow">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-display text-sm">ROUND 2: OPEN & GUESS</span>
+          <div class="flex items-center gap-2">
+            <button onclick="changeGiftStep(-1)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold text-sm">⬅️ Prev</button>
+            <select id="activeGiftSelect" onchange="selectGiftNumber(parseInt(this.value))" class="bg-slate-900 border border-amber-400 rounded-lg px-3 py-1.5 text-amber-300 font-display text-lg"></select>
+            <button onclick="changeGiftStep(1)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold text-sm">Next ➡️</button>
+          </div>
+        </div>
+
+        <div class="text-center py-4 px-4 rounded-2xl bg-black/30 border border-white/10 mb-5">
+          <h2 class="text-3xl md:text-5xl font-display text-amber-300 mb-1">🎁 Gift #<span id="displayGiftNum">1</span></h2>
+          <p class="text-base md:text-lg text-white/90">Unwrap this gift! Everyone else, tap who you think brought it on your phone!</p>
+        </div>
+
+        <div class="flex items-center justify-between text-sm font-bold text-amber-200 mb-2">
+          <span>📊 Live Guess Tally</span>
+          <span id="voteCountStatus">0 of 0 guesses submitted</span>
+        </div>
+
+        <div id="liveTallyContainer" class="space-y-2.5 my-4 max-h-[340px] overflow-y-auto pr-1"></div>
+
+        <div id="revealResultBanner" class="hidden my-5 p-6 rounded-3xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-slate-950 text-center shadow-2xl">
+          <div class="text-sm font-extrabold uppercase tracking-widest mb-1">🎉 Gift #<span id="revealedGiftNumLabel">1</span> Was Brought By...</div>
+          <div id="revealedGiverName" class="text-4xl md:text-5xl font-display mb-2">NAME</div>
+          <div id="revealedCorrectList" class="text-sm font-bold bg-black/10 rounded-xl py-2 px-4 inline-block"></div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <button onclick="backToStory()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">⬅️ Back to Story</button>
+          <div class="flex flex-wrap gap-3">
+            <button id="revealGiverBtn" onclick="revealCurrentGift()" class="py-4 px-8 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-display text-xl shadow-lg transition transform active:scale-95">
+              🎉 Reveal Who Brought It!
+            </button>
+            <button id="nextGiftBtn" onclick="goToNextUnrevealedGift()" class="hidden py-4 px-8 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display text-xl shadow-lg transition">
+              Next Gift ➡️
+            </button>
+            <button onclick="showFinale()" class="py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display text-lg shadow-lg">
+              🏆 Final Scores
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 glass-card rounded-3xl p-6">
+        <h3 class="text-2xl font-display text-amber-300 mb-1">🏆 Live Leaderboard</h3>
+        <p class="text-xs text-white/70 mb-4">+1 point for each correct guess</p>
+        <div id="liveLeaderboardList" class="space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- HOST STAGE 4: FINALE & DOOR PRIZE -->
+    <div id="hostFinaleStage" class="hidden max-w-3xl mx-auto text-center">
+      <div class="glass-card rounded-3xl p-8 gold-glow">
+        <div class="text-6xl mb-3">🏆🎁🎉</div>
+        <h2 class="text-4xl md:text-5xl font-display text-amber-300 mb-2">Door Prize Champion!</h2>
+        <p class="text-white/85 mb-6">Final standings from The Great Gift Exchange</p>
+        <div id="podiumContainer" class="space-y-3 mb-8 text-left"></div>
+
+        <div class="p-4 rounded-2xl bg-black/30 border border-white/15 mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-amber-300 text-sm">⚖️ Have a Tie? Need a Bonus Question?</span>
+            <button onclick="pickTieBreaker()" class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs">🎲 Roll Tie-Breaker</button>
+          </div>
+          <p id="tieBreakerText" class="hidden mt-3 text-base font-bold text-white bg-white/10 p-3 rounded-xl"></p>
+        </div>
+
+        <div class="flex justify-center gap-3">
+          <button onclick="backToRound2()" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm">⬅️ Back to Gifts</button>
+          <button onclick="launchBigConfetti()" class="px-6 py-3 rounded-xl bg-red-600 hover:bg-red-500 font-display text-lg">🎊 Celebrate Again!</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: GUEST PHONE SCREEN -->
+  <section id="playerView" class="hidden max-w-md mx-auto px-4 py-6">
+    <div id="playerJoinForm" class="glass-card rounded-3xl p-6 gold-glow">
+      <div class="text-center mb-5">
+        <div class="text-4xl mb-2">🎁</div>
+        <h2 class="text-3xl font-display text-amber-300">Join the Party!</h2>
+        <p class="text-sm text-white/80">Enter your name and the secret number taped to the gift you brought.</p>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-white mb-1">Your First Name (or Nickname)</label>
+          <input id="playerNameInput" type="text" maxlength="18" placeholder="e.g., Aunt Sarah" class="w-full px-4 py-3.5 rounded-xl bg-white text-slate-950 font-bold text-lg focus:outline-none focus:ring-4 focus:ring-amber-400" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-white mb-1">Your Secret Gift Number</label>
+          <select id="playerGiftSelect" class="w-full px-4 py-3.5 rounded-xl bg-white text-slate-950 font-bold text-lg focus:outline-none focus:ring-4 focus:ring-amber-400"></select>
+          <p class="text-xs text-white/70 mt-1">Your gift number stays hidden from the TV screen!</p>
+        </div>
+        <button onclick="submitPlayerCheckIn()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-display text-xl shadow-lg transition transform active:scale-95">
+          🎉 Check In Now
+        </button>
+      </div>
+    </div>
+
+    <div id="playerGameArea" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-amber-200 uppercase font-bold">Playing As</div>
+          <div id="playerProfileName" class="text-xl font-display text-amber-300">Player</div>
+          <div class="text-xs text-white/75">Your Secret Gift: #<span id="playerProfileGift">?</span></div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-amber-200 uppercase font-bold">Score</div>
+          <div class="text-3xl font-display text-white"><span id="playerProfileScore">0</span> <span class="text-sm">pts</span></div>
+        </div>
+      </div>
+
+      <div id="playerStoryCard" class="glass-card rounded-3xl p-6 text-center">
+        <div class="py-6 px-4 rounded-2xl bg-black/30 border border-white/10 mb-4">
+          <div id="playerActionEmoji" class="text-5xl mb-2">🎁</div>
+          <div id="playerActionTitle" class="text-2xl font-display text-amber-300">You're Checked In!</div>
+          <p id="playerActionDesc" class="text-sm text-white/85 mt-1">Watch the TV screen! Listen for LEFT, RIGHT, and CENTER.</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs font-bold">
+          <div class="p-3 rounded-xl bg-blue-500/20 border border-blue-400/30">⬅️ LEFT<br/><span class="font-normal text-white/80">Pass 1 Left</span></div>
+          <div class="p-3 rounded-xl bg-purple-500/20 border border-purple-400/30">🔄 CENTER<br/><span class="font-normal text-white/80">Pass Across</span></div>
+          <div class="p-3 rounded-xl bg-rose-500/20 border border-rose-400/30">➡️ RIGHT<br/><span class="font-normal text-white/80">Pass 1 Right</span></div>
+        </div>
+      </div>
+
+      <div id="playerGuessCard" class="hidden glass-card rounded-3xl p-6">
+        <div class="text-center mb-4">
+          <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-display text-xs uppercase">Now Guessing</span>
+          <h2 class="text-3xl font-display text-white mt-2">🎁 Gift #<span id="playerCurrentGiftNum">1</span></h2>
+        </div>
+
+        <div id="playerOwnGiftNotice" class="hidden p-6 rounded-2xl bg-amber-400/20 border-2 border-amber-400 text-center">
+          <div class="text-4xl mb-2">🤫</div>
+          <h3 class="text-xl font-display text-amber-300 mb-1">This is YOUR Gift!</h3>
+          <p class="text-sm text-white/90">Keep a poker face while everyone guesses! After the reveal, tell everyone why it's one of your favorite things.</p>
+        </div>
+
+        <div id="playerVoteButtonsArea">
+          <p class="text-center text-sm text-white/85 mb-3">Who do you think brought Gift #<span id="playerPromptGiftNum">1</span>?</p>
+          <div id="playerVoteList" class="grid grid-cols-1 gap-2.5"></div>
+        </div>
+
+        <div id="playerRevealFeedback" class="hidden mt-4 p-5 rounded-2xl text-center font-bold"></div>
+      </div>
+
+      <div id="playerFinaleCard" class="hidden glass-card rounded-3xl p-6 text-center">
+        <div class="text-5xl mb-2">🏆</div>
+        <h2 class="text-3xl font-display text-amber-300 mb-2">Game Complete!</h2>
+        <p class="text-white/85 mb-4">Look at the TV screen for the Door Prize winner!</p>
+        <div class="p-4 rounded-2xl bg-black/30">
+          <div class="text-sm text-amber-200">Your Final Score</div>
+          <div class="text-4xl font-display text-white mt-1"><span id="playerFinalScoreDisplay">0</span> Points</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANUAL ADD MODAL -->
+  <div id="manualAddModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border-2 border-amber-400 rounded-3xl p-6 max-w-sm w-full">
+      <h3 class="text-2xl font-display text-amber-300 mb-3">Add Guest Manually</h3>
+      <div class="space-y-3">
+        <input id="manualNameInput" type="text" placeholder="Guest Name" class="w-full px-4 py-3 rounded-xl bg-white text-slate-950 font-bold" />
+        <select id="manualGiftSelect" class="w-full px-4 py-3 rounded-xl bg-white text-slate-950 font-bold"></select>
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeManualAddModal()" class="w-1/2 py-2.5 rounded-xl bg-white/10 font-bold">Cancel</button>
+          <button onclick="saveManualGuest()" class="w-1/2 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-display text-lg">Add Guest</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const THEMES = {
+    christmas: {
+      name: "Christmas",
+      icon: "🎄",
+      banner: "🎁🎄🎅",
+      gradient: "radial-gradient(circle at top, #14532d 0%, #052e16 55%, #02180c 100%)",
+      santaVoice: true,
+      stories: [
+        {
+          id: "xmas_main",
+          title: "’Twas the Night Before Christmas (Gifts Were Stirring, Not Just a Mouse!)",
+          text: `’Twas the night before Christmas, and all through the house, the gifts were all stirring—not merely a mouse! Ho, ho, ho!
+It was Christmas Eve in the little town of Pinecone Hollow, and the snow had been falling since noon. Santa’s sleigh touched down on the roof of the old red barn, and Rudolph shook the snow from his antlers. ‘Careful with the sack,’ said Santa, but a gust of wind caught it, and the first presents tumbled left across the floor. An elf named Pip scrambled right to catch them, tripped on a candy cane, and sent a second pile sliding left.
+Mrs. Claus rang the sleigh bell from the center of the barn. ‘Everyone to your places!’ she called. The reindeer stamped right, the elves marched left, and the gingerbread band gathered in the center to play a tune.
+Dasher took a bow and spun left. Dancer spun right. Prancer, who was never good with directions, went right, then right again, and then, realizing his mistake, left.
+Meanwhile, in town, the church bells rang and the mayor hurried across the square. He passed the bakery on his left, the toy shop on his right, and stopped at the big tree in the center of the square. Its lights had gone out! ‘Who has extra bulbs?’ he cried.
+A little girl pointed left. ‘Try the hardware store!’ A baker pointed right. ‘Try the attic of the library!’ A choir of carolers gathered in the center and sang, ‘Look under the tree!’ Everyone laughed.
+Back at the barn, Pip found a gold box wedged to the left of the sleigh, a blue bag tucked to the right, and a mysterious red package sitting in the center of the sleigh seat. ‘None of these have names!’ he cried. ‘The tags blew off!’ Santa chuckled, Ho, ho, ho! ‘Then we’ll let the night decide.’
+So the elves formed a long line. They handed each present left, then left again, then right, hoping the presents would find their way. A snowman at the end of the line, who was always confused, tossed his to the center.
+The sleigh lifted off at midnight. Over the rooftops they flew: first past a farmhouse on the right, then a lighthouse on the left, then a frozen pond in the center of a valley where skaters waved up at them.
+At each house, Santa dropped a gift down the chimney, and each time a gust turned it. One bounced left. One bounced right. One landed in the center of the rug. One rolled left under the couch, and one slid right into the cat’s bed. The cat, unbothered, kicked it left.
+By two in the morning the reindeer were tired. Comet nudged Cupid right. Cupid nudged Donner right. Donner nudged Blitzen left, and Blitzen, grumbling, nudged Vixen left. Rudolph’s nose lit up the center of the sky. ‘Almost done,’ he said.
+The last house had a tiny tree in the window. Santa tiptoed in and set one present beside the tree on the right, one on the left, and one in the center. Then he shook his head and shuffled them: left, left, right.
+Christmas morning came at last. The children of Pinecone Hollow raced downstairs. They ran left past the stockings, right past the tree, and skidded to a stop in the center of the living room. Dad handed a present left. Grandma passed one right. The dog carried one to the center. The baby threw hers left, and her big brother sent his right.
+And when the final sleigh bell rang, one last gift slid right, another slid left, and the very last one came to rest in the center. Ho, ho, ho!
+The end. Stop passing, and hold on to what you have!`
+        },
+        {
+          id: "xmas_elves",
+          title: "Elves Gone Wild: North Pole Chaos",
+          text: `Ho, ho, ho! Welcome to the North Pole wrapping room, where the elves drank way too much peppermint espresso!
+Barnaby the Elf tossed a sparkly box to the left. Tinsel caught it and spun right, bumping into Jingles, who dropped three packages right in the center of the conveyor belt!
+‘Switch the lever left!’ shouted the head elf. Instead, Barnaby pulled it right, then panicked and yanked it left, then left again!
+Santa walked in holding a mug of cocoa. He looked left at the towering pile of ribbon, looked right at the runaway toy train, and stepped straight into the center of the room. ‘Ho, ho, ho! Let’s sort these out!’ he boomed.
+So the elves passed the shiny red gifts left, slid the striped boxes right, and tossed the mystery bags into the center. One final sleigh bell jingled—pass left, pass right, and hold tight to the gift in your hands! The end!`
+        }
+      ]
+    },
+    birthday: {
+      name: "Birthday Bash",
+      icon: "🎂",
+      banner: "🎂🎈🥳",
+      gradient: "radial-gradient(circle at top, #4c1d95 0%, #2e1065 55%, #170636 100%)",
+      santaVoice: false,
+      stories: [
+        {
+          id: "bday_main",
+          title: "Blow Out the Candles & Pass the Loot",
+          text: `Happy Birthday! Tonight we celebrate another trip around the sun—and a table full of favorite things!
+The party kicked off when the cake arrived with sparklers blazing. Everyone leaned left to dodge the smoke, then leaned right to snap a photo, while the birthday star stood proudly in the center of the room!
+Before making a wish, a gift bag slid left across the table. Someone nudged a shiny box right, and a mystery envelope landed right in the center!
+‘Time for party games!’ shouted the host. Everyone danced left, spun right, and jumped into the center for a group toast. When the music paused, the gifts went left, then left again, then right!
+One last big birthday wish: pass your gift right, pass it left, and send one final surprise across the center! Stop passing—whatever you are holding is yours to unwrap when your number is called!`
+        }
+      ]
+    },
+    bridal: {
+      name: "Bridal / Bachelorette",
+      icon: "💍",
+      banner: "💍🥂💐",
+      gradient: "radial-gradient(circle at top, #831843 0%, #500724 55%, #290312 100%)",
+      santaVoice: false,
+      stories: [
+        {
+          id: "bridal_main",
+          title: "Something Old, Something New, Something Gifted to You",
+          text: `Raise a glass of bubbly to the bride-to-be! Today is all about love, laughter, and passing favorite things around the room.
+When the bridal party arrived, the bridesmaids lined up on the left, the family gathered on the right, and the glowing bride stood right in the center!
+Someone popped the champagne—the cork flew left, bounced off a bouquet on the right, and landed straight in the center of the snack table!
+‘Something old!’ cheered the maid of honor, passing a gift left. ‘Something new!’ cheered the mother of the bride, passing one right. ‘Something borrowed!’ laughed the aunt, tossing hers to the center.
+Before the wedding bells ring, let’s do one final bridal shuffle: pass left, pass left again, pass right, and send the last gift across the center! Hold onto your treasure—the guessing game begins now!`
+        }
+      ]
+    },
+    baby: {
+      name: "Baby Shower",
+      icon: "🍼",
+      banner: "🍼🧸👶",
+      gradient: "radial-gradient(circle at top, #0f766e 0%, #115e59 55%, #042f2e 100%)",
+      santaVoice: false,
+      stories: [
+        {
+          id: "baby_main",
+          title: "Special Delivery from the Stork",
+          text: `Welcome to the baby shower! Get ready for midnight feedings, tiny socks, and a whole lot of gift passing!
+The stork flew in from the east, banked sharply to the left over the nursery, swooped right past the rocking chair, and landed gently in the center of the baby shower!
+‘Where do the diapers go?’ asked Grandma, pointing left. ‘Where do the onesies go?’ asked Auntie, pointing right. ‘Put the favorite things right in the center!’ smiled the parents-to-be.
+At 2:00 AM, baby cried—Mom rolled left, Dad rolled right, and the teddy bear tumbled into the center of the crib!
+One last lullaby before nap time: pass your gift right, pass it left, and hold tight to the bundle in your arms! The end!`
+        }
+      ]
+    },
+    girlsnight: {
+      name: "Girls’ Night Out",
+      icon: "🥂",
+      banner: "🥂💃✨",
+      gradient: "radial-gradient(circle at top, #701a75 0%, #4a044e 55%, #240226 100%)",
+      santaVoice: false,
+      stories: [
+        {
+          id: "girls_main",
+          title: "Sip, Spill & Swap",
+          text: `Welcome to Girls’ Night! Grab your drink, settle in, and get ready to swap our absolute favorite things!
+The night started with appetizers arriving on the left, cocktails lined up on the right, and the group chat coming to life right in the center of the table!
+‘You HAVE to try this!’ someone said, sliding a gift bag left. ‘No, wait until you see mine!’ laughed another, passing a box right. Everyone leaned into the center to spill the latest tea!
+After another round of cheers, the gifts went left, then left again, then right, and one fabulous surprise shot straight across the center!
+Stop passing and guard your bag—it’s time to unwrap and guess who brought what!`
+        }
+      ]
+    },
+    classic: {
+      name: "Classic Party",
+      icon: "🥳",
+      banner: "🥳🎁🎊",
+      gradient: "radial-gradient(circle at top, #1e3a8a 0%, #172554 55%, #090d24 100%)",
+      santaVoice: false,
+      stories: [
+        {
+          id: "classic_main",
+          title: "Let’s Mix Things Up!",
+          text: `Welcome to The Great Gift Exchange! Everyone brought one of their favorite things—now let’s see where they end up!
+To get the party started, look to your left and smile, look to your right and wave, and raise your gift toward the center of the circle!
+The music turned up and the gifts started moving: first one spot left, then one spot right, and then a bold pass straight across the center!
+Nobody knows who brought which number yet, so keep those poker faces ready! Pass left, pass left again, pass right, and send one final gift across the center!
+Hold onto what you’ve got—let’s start unwrapping!`
+        }
+      ]
+    }
+  };
+
+  const TIE_BREAKERS = [
+    "Closest guess wins: How many total times were LEFT, RIGHT, and CENTER spoken in the Christmas Eve story? (Answer: 56!)",
+    "Closest guess wins: How many miles is it from the North Pole to Lino Lakes, Minnesota? (Answer: 3,098 miles!)",
+    "Closest guess wins: In what year was 'Jingle Bells' originally copyrighted? (Answer: 1857!)",
+    "Closest guess wins: How many total gifts are given across all 12 days in 'The Twelve Days of Christmas'? (Answer: 364!)"
+  ];
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  let roomCode = null;
+  let isHost = false;
+  let myPlayerId = null;
+  let roomData = null;
+  let soundEnabled = true;
+  let wakeLock = null;
+  let selectedThemeKey = "christmas";
+  let familyAudioUrl = null;
+  let familyClipPlayedThisRun = false;
+
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+
+  function playTone(freq, duration, type = "sine", delay = 0, vol = 0.16) {
+    if (!soundEnabled) return;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + delay);
+    osc.stop(audioCtx.currentTime + delay + duration);
+  }
+
+  function playJingleBells() {
+    const notes = [659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 783.99, 523.25, 587.33, 659.25];
+    const times = [0, 0.14, 0.28, 0.5, 0.64, 0.78, 1.0, 1.14, 1.28, 1.42, 1.56];
+    notes.forEach((n, i) => playTone(n, 0.16, "triangle", times[i], 0.13));
+  }
+
+  function playActionChime(direction) {
+    if (direction === "LEFT") {
+      playTone(659.25, 0.18, "triangle", 0);
+      playTone(523.25, 0.25, "triangle", 0.12);
+    } else if (direction === "RIGHT") {
+      playTone(523.25, 0.18, "triangle", 0);
+      playTone(659.25, 0.25, "triangle", 0.12);
+    } else if (direction === "CENTER") {
+      playTone(523.25, 0.15, "sine", 0);
+      playTone(659.25, 0.15, "sine", 0.1);
+      playTone(783.99, 0.3, "sine", 0.2);
+    }
+  }
+
+  function playRevealFanfare() {
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((n, i) => playTone(n, 0.35, "triangle", i * 0.11));
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById("soundToggleBtn").textContent = soundEnabled ? "🔊 Sound ON" : "🔇 Sound OFF";
+  }
+
+  function renderThemeButtons() {
+    const grid = document.getElementById("themeSelectorGrid");
+    grid.innerHTML = Object.entries(THEMES).map(([key, t]) => {
+      const active = key === selectedThemeKey;
+      return `
+        <button type="button" onclick="selectTheme('${key}')" class="p-2.5 rounded-xl border text-left transition flex items-center gap-2 ${active ? "bg-amber-400 text-slate-950 border-amber-200 font-extrabold shadow" : "bg-black/30 hover:bg-white/10 text-white border-white/15 font-bold"}">
+          <span class="text-xl">${t.icon}</span>
+          <span class="text-xs sm:text-sm leading-tight">${t.name}</span>
+        </button>
+      `;
+    }).join("");
+    populateStoryDropdown();
+  }
+
+  function selectTheme(key) {
+    selectedThemeKey = key;
+    applyThemeVisuals(key);
+    renderThemeButtons();
+  }
+
+  function applyThemeVisuals(key) {
+    const t = THEMES[key] || THEMES.christmas;
+    document.body.style.setProperty("--bg-gradient", t.gradient);
+    document.getElementById("headerThemeIcon").textContent = t.icon;
+    const banner = document.getElementById("landingEmojiBanner");
+    if (banner) banner.textContent = t.banner;
+  }
+
+  function populateStoryDropdown() {
+    const t = THEMES[selectedThemeKey] || THEMES.christmas;
+    const sel = document.getElementById("storyPickerSelect");
+    sel.innerHTML = t.stories.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join("") +
+      `<option value="custom">✏️ Write / Paste Your Own Custom Story</option>`;
+    onStorySelectChange();
+  }
+
+  function onStorySelectChange() {
+    const val = document.getElementById("storyPickerSelect").value;
+    document.getElementById("customStoryWrapper").classList.toggle("hidden", val !== "custom");
+  }
+
+  async function requestWakeLock() {
+    try {
+      if ("wakeLock" in navigator) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        document.getElementById("wakeLockBadge").classList.remove("hidden");
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    renderThemeButtons();
+    initVoices();
+
+    const maxSel = document.getElementById("maxGiftsSelect");
+    for (let i = 4; i <= 30; i++) {
+      const opt = document.createElement("option");
+      opt.value = i;
+      opt.textContent = i + " Gifts";
+      if (i === 20) opt.selected = true;
+      maxSel.appendChild(opt);
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = params.get("room");
+    const savedHostRoom = localStorage.getItem("ft_host_room");
+
+    if (savedHostRoom) {
+      document.getElementById("resumeHostBtn").classList.remove("hidden");
+      document.getElementById("resumeCodeLabel").textContent = savedHostRoom;
+    }
+
+    if (urlRoom && urlRoom.trim().length === 4) {
+      enterPlayerMode(urlRoom.trim().toUpperCase());
+    }
+  });
+
+  function generateRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    let code = "";
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  function createNewRoom() {
+    const t = THEMES[selectedThemeKey] || THEMES.christmas;
+    const storyChoice = document.getElementById("storyPickerSelect").value;
+    let chosenTitle = t.stories[0].title;
+    let chosenText = t.stories[0].text;
+
+    if (storyChoice === "custom") {
+      const customTxt = document.getElementById("customStoryInput").value.trim();
+      if (!customTxt) return alert("Please paste your custom story text first!");
+      chosenTitle = "Custom Party Story";
+      chosenText = customTxt;
+    } else {
+      const found = t.stories.find(s => s.id === storyChoice);
+      if (found) {
+        chosenTitle = found.title;
+        chosenText = found.text;
+      }
+    }
+
+    const code = generateRoomCode();
+    localStorage.setItem("ft_host_room", code);
+    db.ref("rooms/" + code).set({
+      stage: "lobby",
+      theme: selectedThemeKey,
+      storyTitle: chosenTitle,
+      storyText: chosenText,
+      maxGifts: 20,
+      activeGift: 1,
+      revealedGifts: {},
+      storyAction: null,
+      players: {}
+    }).then(() => {
+      enterHostMode(code);
+    }).catch((err) => {
+      alert("Database connection error: " + err.message + ". Make sure your Firebase Realtime Database rules are in Test Mode!");
+    });
+  }
+
+  function resumeHostRoom() {
+    const saved = localStorage.getItem("ft_host_room");
+    if (saved) enterHostMode(saved);
+  }
+
+  function joinRoomFromInput() {
+    const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+    if (code.length !== 4) return alert("Please enter the 4-letter Room Code shown on the TV.");
+    enterPlayerMode(code);
+  }
+
+  function leaveRoom() {
+    stopStorySpeech();
+    window.location.href = window.location.pathname;
+  }
+
+  function enterHostMode(code) {
+    roomCode = code;
+    isHost = true;
+    requestWakeLock();
+
+    document.getElementById("landingView").classList.add("hidden");
+    document.getElementById("hostView").classList.remove("hidden");
+    document.getElementById("headerRoomBadge").classList.remove("hidden");
+    document.getElementById("headerRoomBadge").textContent = "ROOM: " + code;
+    document.getElementById("leaveRoomBtn").classList.remove("hidden");
+    document.getElementById("lobbyRoomCode").textContent = code;
+
+    const joinUrl = window.location.origin + window.location.pathname + "?room=" + code;
+    document.getElementById("shareUrlText").textContent = joinUrl;
+    const qrDiv = document.getElementById("qrcode");
+    qrDiv.innerHTML = "";
+    new QRCode(qrDiv, { text: joinUrl, width: 205, height: 205, colorDark: "#0f172a", colorLight: "#ffffff" });
+
+    db.ref("rooms/" + code).on("value", (snap) => {
+      roomData = snap.val();
+      if (!roomData) return;
+      if (roomData.theme) {
+        selectedThemeKey = roomData.theme;
+        applyThemeVisuals(roomData.theme);
+      }
+      if (roomData.storyText && storyChunks.length === 0) {
+        buildStoryChunks(roomData.storyText);
+      }
+      document.getElementById("activeStoryTitleDisplay").textContent = roomData.storyTitle || "Left-Right-Center Story";
+      renderHostState();
+    });
+  }
+
+  function updateMaxGifts(val) {
+    if (isHost && roomCode) db.ref("rooms/" + roomCode + "/maxGifts").set(parseInt(val));
+  }
+
+  function renderHostState() {
+    const stage = roomData.stage || "lobby";
+    const playersObj = roomData.players || {};
+    const playersArr = Object.entries(playersObj).map(([id, p]) => ({ id, ...p }));
+    playersArr.sort((a, b) => a.giftNumber - b.giftNumber);
+
+    document.getElementById("maxGiftsSelect").value = roomData.maxGifts || 20;
+    document.getElementById("playerCountLabel").textContent = playersArr.length;
+
+    document.getElementById("hostLobbyStage").classList.toggle("hidden", stage !== "lobby");
+    document.getElementById("hostStoryStage").classList.toggle("hidden", stage !== "story");
+    document.getElementById("hostGuessStage").classList.toggle("hidden", stage !== "guess");
+    document.getElementById("hostFinaleStage").classList.toggle("hidden", stage !== "finale");
+
+    const grid = document.getElementById("lobbyPlayersGrid");
+    const secretContent = document.getElementById("hostSecretContent");
+    if (playersArr.length === 0) {
+      grid.innerHTML = `<div class="col-span-full text-center py-12 text-white/50 italic">Waiting for guests to scan the QR code and enter their name & gift number...</div>`;
+      secretContent.innerHTML = `<span class="text-white/60">No guests checked in yet.</span>`;
+    } else {
+      grid.innerHTML = playersArr.map(p => `
+        <div class="p-3.5 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-between">
+          <div>
+            <div class="font-display text-lg text-white">${escapeHtml(p.name)}</div>
+            <div class="text-xs text-amber-300 font-bold">✅ Gift Registered</div>
+          </div>
+          <button onclick="removePlayer('${p.id}')" class="text-white/40 hover:text-red-400 text-xs px-2 py-1">✕</button>
+        </div>
+      `).join("");
+
+      secretContent.innerHTML = playersArr.map(p => `
+        <div class="p-2 rounded bg-black/40 border border-white/10">
+          <span class="text-amber-300 font-bold">#${p.giftNumber}</span>: ${escapeHtml(p.name)}
+        </div>
+      `).join("");
+    }
+
+    if (stage === "guess") renderHostGuessStage(playersArr);
+    else if (stage === "finale") renderHostFinaleStage(playersArr);
+  }
+
+  function removePlayer(pid) {
+    if (confirm("Remove this guest?")) db.ref(`rooms/${roomCode}/players/${pid}`).remove();
+  }
+
+  function toggleSecretList() {
+    document.getElementById("hostSecretBox").classList.toggle("hidden");
+  }
+
+  function openManualAddModal() {
+    const sel = document.getElementById("manualGiftSelect");
+    const maxG = roomData?.maxGifts || 20;
+    const taken = new Set(Object.values(roomData?.players || {}).map(p => p.giftNumber));
+    sel.innerHTML = "";
+    for (let i = 1; i <= maxG; i++) {
+      if (!taken.has(i)) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = `Gift #${i}`;
+        sel.appendChild(opt);
+      }
+    }
+    document.getElementById("manualNameInput").value = "";
+    document.getElementById("manualAddModal").classList.remove("hidden");
+  }
+
+  function closeManualAddModal() {
+    document.getElementById("manualAddModal").classList.add("hidden");
+  }
+
+  function saveManualGuest() {
+    const name = document.getElementById("manualNameInput").value.trim();
+    const giftNum = parseInt(document.getElementById("manualGiftSelect").value);
+    if (!name) return alert("Enter a name!");
+    db.ref(`rooms/${roomCode}/players/manual_${Date.now()}`).set({ name, giftNumber: giftNum, guesses: {} });
+    closeManualAddModal();
+  }
+
+  let storyChunks = [];
+  let currentChunkIdx = 0;
+  let isStoryPlaying = false;
+  let storyTimeout = null;
+
+  function buildStoryChunks(text) {
+    const rawParts = text.split(/(\b(?:left|right|center)\b)/gi);
+    storyChunks = [];
+    for (let i = 0; i < rawParts.length; i++) {
+      const part = rawParts[i];
+      if (!part || !part.trim()) continue;
+      const upper = part.trim().toUpperCase();
+      if (upper === "LEFT" || upper === "RIGHT" || upper === "CENTER") {
+        storyChunks.push({ text: part.trim(), action: upper });
+      } else {
+        storyChunks.push({ text: part.trim(), action: null });
+      }
+    }
+  }
+
+  function initVoices() {
+    const select = document.getElementById("voiceSelect");
+    function load() {
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices.length) return;
+      select.innerHTML = "";
+      voices.forEach((v, idx) => {
+        if (v.lang.startsWith("en")) {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.textContent = v.name;
+          if (v.name.includes
+Use code with caution.
+("Daniel") || v.name.includes("Alex") || v.name.includes("Google UK English Male") || v.default) {
+opt.selected = true;
+}
+select.appendChild(opt);
+}
+});
+}
+load();
+window.speechSynthesis.onvoiceschanged = load;
+}
+function loadFamilyClip(event) {
+const file = event.target.files [0];
+if (!file) return;
+familyAudioUrl = URL.createObjectURL(file);
+familyClipPlayedThisRun = false;
+document.getElementById("familyClipStatus").textContent = "✅ " + file.name;
+document.getElementById("manualClipPlayBar").classList.remove("hidden");
+}
+function playFamilyClipAudio(onComplete) {
+if (!familyAudioUrl) {
+if (onComplete) onComplete();
+return;
+}
+updateStoryVisual(null, "🎙️ SPECIAL MESSAGE!", "Playing your uploaded family audio clip...");
+const audio = new Audio(familyAudioUrl);
+audio.onended = () => { if (onComplete) onComplete(); };
+audio.onerror = () => { if (onComplete) onComplete(); };
+audio.play().catch(() => { if (onComplete) onComplete(); });
+}
+function playFamilyClipNow() {
+const wasPlaying = isStoryPlaying;
+stopStorySpeech();
+playFamilyClipAudio(() => {
+if (wasPlaying) toggleStoryPlayback();
+});
+}
+function startRound1() {
+if (roomData?.storyText) buildStoryChunks(roomData.storyText);
+currentChunkIdx = 0;
+familyClipPlayedThisRun = false;
+db.ref(rooms/\({roomCode}/stage).set("story"); }  function backToLobby() { stopStorySpeech(); db.ref(rooms/\){roomCode}/stage).set("lobby");
+}
+function toggleStoryPlayback() {
+if (isStoryPlaying) {
+stopStorySpeech();
+} else {
+isStoryPlaying = true;
+const btn = document.getElementById("playPauseStoryBtn");
+btn.textContent = "⏸️ Pause Story";
+btn.classList.replace("bg-emerald-500", "bg-amber-400");
+const timing = document.getElementById("clipTimingSelect").value;
+if (familyAudioUrl && timing === "start" && !familyClipPlayedThisRun && currentChunkIdx === 0) {
+familyClipPlayedThisRun = true;
+playFamilyClipAudio(() => speakCurrentChunk());
+} else {
+speakCurrentChunk();
+}}
+}
+function stopStorySpeech() {
+isStoryPlaying = false;
+clearTimeout(storyTimeout);
+window.speechSynthesis.cancel();
+const btn = document.getElementById("playPauseStoryBtn");
+if (btn) {
+btn.textContent = "▶️ Play Story";
+btn.classList.replace("bg-amber-400", "bg-emerald-500");
+}
+}
+function restartStory() {
+stopStorySpeech();
+currentChunkIdx = 0;
+familyClipPlayedThisRun = false;
+updateStoryVisual(null, "READY TO START", "Press Play whenever everyone is seated with a gift!");
+document.getElementById("storyLineDisplay").textContent = "Ready to read from the beginning!";
+db.ref(rooms/\({roomCode}/storyAction).set(null); }  function prevStoryChunk() { const wasPlaying = isStoryPlaying; stopStorySpeech(); currentChunkIdx = Math.max(0, currentChunkIdx - 2); if (wasPlaying) toggleStoryPlayback(); else previewChunk(); }  function nextStoryChunk() { const wasPlaying = isStoryPlaying; stopStorySpeech(); currentChunkIdx = Math.min(storyChunks.length - 1, currentChunkIdx + 1); if (wasPlaying) toggleStoryPlayback(); else previewChunk(); }  function previewChunk() { const chunk = storyChunks[currentChunkIdx]; if (!chunk) return; document.getElementById("storyLineDisplay").textContent = chunk.text; if (chunk.action) updateStoryVisual(chunk.action, chunk.action, getActionInstruction(chunk.action)); }  function getActionInstruction(act) { if (act === "LEFT") return "Pass your gift 1 person to the LEFT!"; if (act === "RIGHT") return "Pass your gift 1 person to the RIGHT!"; if (act === "CENTER") return "Pass your gift ACROSS the circle!"; return ""; }  function updateStoryVisual(action, title, sub) { const box = document.getElementById("actionCalloutBox"); const emojiEl = document.getElementById("actionEmoji"); const wordEl = document.getElementById("actionWord"); const subEl = document.getElementById("actionSubtext");  box.className = "my-4 py-7 px-4 rounded-3xl min-h-[155px] flex flex-col items-center justify-center transition-all border-4 ";  if (action === "LEFT") { box.className += "bg-blue-600/85 border-blue-300 pulse-action"; emojiEl.textContent = "⬅️"; wordEl.textContent = "PASS LEFT!"; } else if (action === "RIGHT") { box.className += "bg-rose-600/85 border-rose-300 pulse-action"; emojiEl.textContent = "➡️"; wordEl.textContent = "PASS RIGHT!"; } else if (action === "CENTER") { box.className += "bg-purple-600/85 border-purple-300 pulse-action"; emojiEl.textContent = "🔄"; wordEl.textContent = "PASS CENTER (ACROSS)!"; } else { box.className += "bg-black/40 border-white/15"; emojiEl.textContent = (THEMES[selectedThemeKey] \vert{}\vert{} THEMES.christmas).icon; wordEl.textContent = title; } subEl.textContent = sub; }  function speakCurrentChunk() { if (!isStoryPlaying) return;  const timing = document.getElementById("clipTimingSelect").value; const midPoint = Math.floor(storyChunks.length / 2);  if (familyAudioUrl && timing === "middle" && !familyClipPlayedThisRun && currentChunkIdx >= midPoint) { familyClipPlayedThisRun = true; playFamilyClipAudio(() => speakCurrentChunk()); return; }  if (currentChunkIdx >= storyChunks.length) { const finishStory = () => { stopStorySpeech(); updateStoryVisual(null, "🎉 THE END! STOP PASSING!", "Hold onto the gift in your hands—do NOT open it yet!"); document.getElementById("storyLineDisplay").textContent = "Stop passing, and hold onto what you have!"; db.ref(rooms/\){roomCode}/storyAction).set("END");
+playRevealFanfare();
+};
+if (familyAudioUrl && timing === "end" && !familyClipPlayedThisRun) {
+familyClipPlayedThisRun = true;
+playFamilyClipAudio(finishStory);
+} else {
+finishStory();
+}
+return;
+}
+const chunk = storyChunks[currentChunkIdx];
+const nextChunk = storyChunks[currentChunkIdx + 1];
+const contextBefore = currentChunkIdx > 0 && !storyChunks[currentChunkIdx - 1].action ? storyChunks[currentChunkIdx - 1].text + " " : "";
+const contextAfter = nextChunk && !nextChunk.action ? " " + nextChunk.text : "";
+if (chunk.text.toLowerCase().includes("ho, ho, ho")) {
+playJingleBells();
+}
+if (chunk.action) {
+document.getElementById("storyLineDisplay").innerHTML =
+<span class="text-white/60">\${escapeHtml(contextBefore)}</span> +
+<span class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 font-display text-3xl uppercase mx-1">\${chunk.action}</span> +
+<span class="text-white/60">\${escapeHtml(contextAfter)}</span>;
+updateStoryVisual(chunk.action, chunk.action, getActionInstruction(chunk.action));
+playActionChime(chunk.action);
+db.ref(rooms/\({roomCode}/storyAction).set({ type: chunk.action, ts: Date.now() }); } else { document.getElementById("storyLineDisplay").textContent = chunk.text; updateStoryVisual(null, "LISTEN CLOSELY...", "Keep holding your gift until you hear LEFT, RIGHT, or CENTER!"); }  const utter = new SpeechSynthesisUtterance(chunk.text); const voices = window.speechSynthesis.getVoices(); const selectedVoiceIdx = document.getElementById("voiceSelect").value; if (voices[selectedVoiceIdx]) utter.voice = voices[selectedVoiceIdx]; utter.rate = parseFloat(document.getElementById("speechRateSlider").value \vert{}\vert{} "0.92");  const isSanta = (THEMES[selectedThemeKey] && THEMES[selectedThemeKey].santaVoice); utter.pitch = chunk.action ? (isSanta ? 0.92 : 1.12) : (isSanta ? 0.78 : 1.0);  utter.onend = () => { if (!isStoryPlaying) return; const pauseMs = chunk.action ? parseFloat(document.getElementById("pauseDurationSlider").value \vert{}\vert{} "2.5") * 1000 : 120; currentChunkIdx++; storyTimeout = setTimeout(() => speakCurrentChunk(), pauseMs); };  utter.onerror = () => { if (!isStoryPlaying) return; currentChunkIdx++; storyTimeout = setTimeout(() => speakCurrentChunk(), 400); };  window.speechSynthesis.speak(utter); }  function startRound2() { stopStorySpeech(); const playersArr = Object.values(roomData?.players \vert{}\vert{} {}); const firstGift = playersArr.length > 0 ? Math.min(...playersArr.map(p => p.giftNumber)) : 1; db.ref(rooms/\){roomCode}).update({ stage: "guess", activeGift: firstGift });
+}
+function backToStory() {
+db.ref(rooms/\({roomCode}/stage).set("story"); }  function selectGiftNumber(num) { db.ref(rooms/\){roomCode}/activeGift).set(num);
+}
+function changeGiftStep(delta) {
+const playersArr = Object.values(roomData?.players || {});
+const giftNums = playersArr.map(p => p.giftNumber).sort((a, b) => a - b);
+if (!giftNums.length) return;
+const current = roomData.activeGift || giftNums [0];
+const idx = giftNums.indexOf(current);
+const nextIdx = Math.max(0, Math.min(giftNums.length - 1, idx + delta));
+selectGiftNumber(giftNums[nextIdx]);
+}
+function goToNextUnrevealedGift() {
+const playersArr = Object.values(roomData?.players || {});
+const giftNums = playersArr.map(p => p.giftNumber).sort((a, b) => a - b);
+const revealed = roomData.revealedGifts || {};
+const current = roomData.activeGift || giftNums [0];
+const after = giftNums.find(g => g > current && !revealed[g]);
+const anyUnrevealed = giftNums.find(g => !revealed[g]);
+if (after) selectGiftNumber(after);
+else if (anyUnrevealed) selectGiftNumber(anyUnrevealed);
+else showFinale();
+}
+function calculateScores(playersArr, revealedGifts) {
+const scores = {};
+playersArr.forEach(p => { scores[p.id] = 0; });
+Object.entries(revealedGifts || {}).forEach(([giftStr, isRevealed]) => {
+if (!isRevealed) return;
+const giftNum = parseInt(giftStr);
+const giver = playersArr.find(p => p.giftNumber === giftNum);
+if (!giver) return;
+playersArr.forEach(guesser => {
+if (guesser.id === giver.id) return;
+if (guesser.guesses && guesser.guesses[giftStr] === giver.id) {
+scores[guesser.id] = (scores[guesser.id] || 0) + 1;
+}
+});
+});
+return scores;
+}
+function renderHostGuessStage(playersArr) {
+const giftNums = playersArr.map(p => p.giftNumber).sort((a, b) => a - b);
+const activeGift = roomData.activeGift || (giftNums [0] || 1);
+const revealedMap = roomData.revealedGifts || {};
+const isRevealed = !!revealedMap[String(activeGift)];
+const sel = document.getElementById("activeGiftSelect");
+sel.innerHTML = giftNums.map(num => {
+const done = revealedMap[String(num)] ? " ✅" : "";
+return <option value="num" {num === activeGift ? "selected" : ""}>Gift #num{done}</option>;
+}).join("");
+document.getElementById("displayGiftNum").textContent = activeGift;
+const giver = playersArr.find(p => p.giftNumber === activeGift);
+const voteCounts = {};
+playersArr.forEach(p => { voteCounts[p.id] = 0; });
+let totalVotesSubmitted = 0;
+const eligibleVoters = playersArr.filter(p => p.giftNumber !== activeGift);
+eligibleVoters.forEach(voter => {
+const votedForId = voter.guesses ? voter.guesses[String(activeGift)] : null;
+if (votedForId && voteCounts.hasOwnProperty(votedForId)) {
+voteCounts[votedForId]++;
+totalVotesSubmitted++;
+}
+});
+document.getElementById("voteCountStatus").textContent = totalVotesSubmitted of {eligibleVoters.length} guesses submitted;
+const tallyDiv = document.getElementById("liveTallyContainer");
+const maxPossible = Math.max(1, eligibleVoters.length);
+tallyDiv.innerHTML = playersArr.map(candidate => {
+const count = voteCounts[candidate.id] || 0;
+const pct = Math.round((count / maxPossible) * 100);
+const isTrueGiver = isRevealed && giver && candidate.id === giver.id;
+const barColor = isTrueGiver ? "bg-amber-400" : "bg-emerald-500";
+return `
+escapeHtml(candidate.name) {isTrueGiver ? "🎁 (TRUE GIVER!)" : ""}
+count {count === 1 ? "guess" : "guesses"}
+`;
+}).join("");
+const revealBanner = document.getElementById("revealResultBanner");
+const revealBtn = document.getElementById("revealGiverBtn");
+const nextBtn = document.getElementById("nextGiftBtn");
+if (isRevealed && giver) {
+revealBanner.classList.remove("hidden");
+revealBtn.classList.add("hidden");
+nextBtn.classList.remove("hidden");
+document.getElementById("revealedGiftNumLabel").textContent = activeGift;
+document.getElementById("revealedGiverName").textContent = giver.name;
+const winners = eligibleVoters
+.filter(v => v.guesses && v.guesses[String(activeGift)] === giver.id)
+.map(v => v.name);
+document.getElementById("revealedCorrectList").textContent =
+winners.length > 0 ? ✅ Guessed Right (+1 pt): \${winners.join(", ")} : "😅 Nobody guessed right on this one!";
+} else {
+revealBanner.classList.add("hidden");
+revealBtn.classList.remove("hidden");
+nextBtn.classList.add("hidden");
+}
+const scores = calculateScores(playersArr, revealedMap);
+const ranked = [...playersArr].sort((a, b) => (scores[b.id] || 0) - (scores[a.id] || 0));
+document.getElementById("liveLeaderboardList").innerHTML = ranked.map((p, idx) => `
+#${idx + 1}
+${escapeHtml(p.name)}
+${scores[p.id] || 0} pts
+`).join("");
+}
+function revealCurrentGift() {
+const activeGift = roomData.activeGift || 1;
+db.ref(rooms/\${roomCode}/revealedGifts/\({activeGift}).set(true); playRevealFanfare(); launchBigConfetti(); }  function launchBigConfetti() { if (typeof confetti !== "function") return; confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 } }); setTimeout(() => confetti({ particleCount: 70, angle: 60, spread: 65, origin: { x: 0 } }), 250); setTimeout(() => confetti({ particleCount: 70, angle: 120, spread: 65, origin: { x: 1 } }), 400); }  function showFinale() { db.ref(rooms/\){roomCode}/stage).set("finale");
+playRevealFanfare();
+launchBigConfetti();
+}
+function backToRound2() {
+db.ref(rooms/\({roomCode}/stage).set("guess"); }  function renderHostFinaleStage(playersArr) { const scores = calculateScores(playersArr, roomData.revealedGifts \vert{}\vert{} {}); const ranked = [...playersArr].sort((a, b) => (scores[b.id] \vert{}\vert{} 0) - (scores[a.id] \vert{}\vert{} 0));  document.getElementById("podiumContainer").innerHTML = ranked.map((p, idx) => { const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : #\){idx + 1};
+const highlight = idx === 0 ? "bg-amber-400 text-slate-950 border-amber-200 scale- [1.02]" : "bg-black/35 text-white border-white/15";
+return `
+${medal}
+${escapeHtml(p.name)}
+Brought Gift #${p.giftNumber}
+${scores[p.id] || 0} pts
+`;}).join("");
+}
+function pickTieBreaker() {
+const q = TIE_BREAKERS[Math.floor(Math.random() * TIE_BREAKERS.length)];
+const el = document.getElementById("tieBreakerText");
+el.textContent = q;
+el.classList.remove("hidden");
+}
+function enterPlayerMode(code) {
+roomCode = code;
+isHost = false;
+db.ref("rooms/" + code).once("value").then((snap) => {
+if (!snap.exists()) {
+alert("Room code '" + code + "' was not found. Double-check the TV screen!");
+window.location.href = window.location.pathname;
+return;
+}
+document.getElementById("landingView").classList.add("hidden");
+document.getElementById("playerView").classList.remove("hidden");
+document.getElementById("headerRoomBadge").classList.remove("hidden");
+document.getElementById("headerRoomBadge").textContent = "ROOM: " + code;
+document.getElementById("leaveRoomBtn").classList.remove("hidden");
+const savedPid = localStorage.getItem("ft_player_" + code);
+if (savedPid) myPlayerId = savedPid;
+db.ref("rooms/" + code).on("value", (liveSnap) => {
+roomData = liveSnap.val();
+if (!roomData) return;
+if (roomData.theme) applyThemeVisuals(roomData.theme);
+renderPlayerState();
+});});
+}
+function renderPlayerState() {
+const playersObj = roomData.players || {};
+const playersArr = Object.entries(playersObj).map(([id, p]) => ({ id, ...p }));
+const me = myPlayerId ? playersObj[myPlayerId] : null;
+if (!me) {
+document.getElementById("playerJoinForm").classList.remove("hidden");
+document.getElementById("playerGameArea").classList.add("hidden");
+const maxG = roomData.maxGifts || 20;
+const taken = new Set(playersArr.map(p => p.giftNumber));
+const sel = document.getElementById("playerGiftSelect");
+const currentVal = sel.value;
+sel.innerHTML = <option value="">-- Tap to Choose Your Gift # --</option>;
+for (let i = 1; i <= maxG; i++) {
+const isTaken = taken.has(i);
+const opt = document.createElement("option");
+opt.value = i;
+opt.disabled = isTaken;
+opt.textContent = isTaken ? Gift #\({i} (Already Taken) : Gift #\){i};
+if (String(i) === currentVal && !isTaken) opt.selected = true;
+sel.appendChild(opt);
+}
+return;
+}
+document.getElementById("playerJoinForm").classList.add("hidden");
+document.getElementById("playerGameArea").classList.remove("hidden");
+const scores = calculateScores(playersArr, roomData.revealedGifts || {});
+const myScore = scores[myPlayerId] || 0;
+document.getElementById("playerProfileName").textContent = me.name;
+document.getElementById("playerProfileGift").textContent = me.giftNumber;
+document.getElementById("playerProfileScore").textContent = myScore;
+const stage = roomData.stage || "lobby";
+document.getElementById("playerStoryCard").classList.toggle("hidden", stage !== "lobby" && stage !== "story");
+document.getElementById("playerGuessCard").classList.toggle("hidden", stage !== "guess");
+document.getElementById("playerFinaleCard").classList.toggle("hidden", stage !== "finale");
+if (stage === "story" && roomData.storyAction) {
+const act = roomData.storyAction.type || roomData.storyAction;
+const titleEl = document.getElementById("playerActionTitle");
+const emojiEl = document.getElementById("playerActionEmoji");
+const descEl = document.getElementById("playerActionDesc");
+if (act === "LEFT") {
+emojiEl.textContent = "⬅️";
+titleEl.textContent = "PASS LEFT!";
+descEl.textContent = "Pass the gift you're holding 1 person to the left!";
+} else if (act === "RIGHT") {
+emojiEl.textContent = "➡️";
+titleEl.textContent = "PASS RIGHT!";
+descEl.textContent = "Pass the gift you're holding 1 person to the right!";
+} else if (act === "CENTER") {
+emojiEl.textContent = "🔄";
+titleEl.textContent = "PASS CENTER!";
+descEl.textContent = "Pass your gift directly across the circle!";
+} else if (act === "END") {
+emojiEl.textContent = "🛑";
+titleEl.textContent = "HOLD YOUR GIFT!";
+descEl.textContent = "Story finished! Do not open it until it's your turn!";
+}
+}
+if (stage === "guess") renderPlayerVoting(playersArr, me);
+if (stage === "finale") document.getElementById("playerFinalScoreDisplay").textContent = myScore;
+}
+function submitPlayerCheckIn() {
+const name = document.getElementById("playerNameInput").value.trim();
+const giftNum = parseInt(document.getElementById("playerGiftSelect").value);
+if (!name) return alert("Please enter your name!");
+if (!giftNum) return alert("Please select your secret gift number!");
+const pid = "p_" + Date.now() + "" + Math.floor(Math.random() * 1000);
+myPlayerId = pid;
+localStorage.setItem("ft_player" + roomCode, pid);
+db.ref(rooms/roomCode/players/{pid}).set({ name, giftNumber: giftNum, guesses: {} });
+}
+function renderPlayerVoting(playersArr, me) {
+const activeGift = roomData.activeGift || 1;
+const isRevealed = !!(roomData.revealedGifts && roomData.revealedGifts[String(activeGift)]);
+const isMyGift = me.giftNumber === activeGift;
+document.getElementById("playerCurrentGiftNum").textContent = activeGift;
+document.getElementById("playerPromptGiftNum").textContent = activeGift;
+const ownNotice = document.getElementById("playerOwnGiftNotice");
+const voteArea = document.getElementById("playerVoteButtonsArea");
+const feedbackBox = document.getElementById("playerRevealFeedback");
+if (isMyGift) {
+ownNotice.classList.remove("hidden");
+voteArea.classList.add("hidden");
+feedbackBox.classList.add("hidden");
+return;
+}
+ownNotice.classList.add("hidden");
+voteArea.classList.remove("hidden");
+const myCurrentVote = me.guesses ? me.guesses[String(activeGift)] : null;
+const candidates = playersArr.filter(p => p.id !== myPlayerId).sort((a, b) => a.name.localeCompare(b.name));
+document.getElementById("playerVoteList").innerHTML = candidates.map(c => {
+const selected = myCurrentVote === c.id;
+const btnStyle = selected
+? "bg-amber-400 text-slate-950 border-amber-200 ring-2 ring-amber-300"
+: "bg-white/10 hover:bg-white/20 text-white border-white/15";
+return `
+${escapeHtml(c.name)}
+${selected ? "✅ Selected" : "Tap to Guess"}
+`;
+}).join("");
+if (isRevealed) {
+const trueGiver = playersArr.find(p => p.giftNumber === activeGift);
+feedbackBox.classList.remove("hidden");
+if (trueGiver && myCurrentVote === trueGiver.id) {
+feedbackBox.className = "mt-4 p-5 rounded-2xl text-center font-bold bg-emerald-500 text-slate-950";
+feedbackBox.textContent = 🎉 NAILED IT! ${trueGiver.name} brought Gift #${activeGift}! (+1 Point);
+} else {
+feedbackBox.className = "mt-4 p-5 rounded-2xl text-center font-bold bg-red-600/80 text-white";
+feedbackBox.textContent = ❌ Good try! It was actually ${trueGiver ? trueGiver.name : "someone else"}!;
+}
+} else {
+feedbackBox.classList.add("hidden");
+}
+}
+function castPlayerVote(candidateId) {
+if (!myPlayerId || !roomCode) return;
+const activeGift = roomData.activeGift || 1;
+if (roomData.revealedGifts && roomData.revealedGifts[String(activeGift)]) return;
+db.ref(rooms/${roomCode}/players/${myPlayerId}/guesses/${activeGift}).set(candidateId);
+}
+function escapeHtml(str) {
+return String(str)
+.replace(/&/g, "&")
+.replace(/</g, "<")
+.replace(/>/g, ">")
+.replace(/"/g, """);
+}
